@@ -3,6 +3,7 @@
 primaryColor = "#2E7BCF"
 baseRadius = "0.6rem"
 showSidebarBorder = true
+metricValueFontSize = "1.75rem"
 # Named colours used for badges, metric arrows and the coloured asset squares (same as charts.py)
 blueColor = "#2E7BCF"
 violetColor = "#8E6CC9"

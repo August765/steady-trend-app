@@ -180,35 +180,35 @@ if rule_changed or period_changed:
                        'because the sample is different, not because the rule is.')
 
 # ------------------------------------------------------------------ key figures (cards)
-compare = st.segmented_control('Compare the key figures with', list(BENCH), key='compare',
+compare = st.segmented_control('Arrows compare Steady Trend with', list(BENCH), key='compare',
                                required=True)
 pS, pB = perf[ch.STRATEGY], perf[compare]
-short = compare.replace('Balanced ', '').replace(' same ETFs', '').replace(' (SPY)', '')
 cum_s = s.cumulative(net)
 roll = s.rolling_return(net).dropna()
 cards = st.columns(5)
-cards[0].metric('Annualised return', f"{pS['Annualised average return']:.2%}",
+cards[0].metric('Return p.a.', f"{pS['Annualised average return']:.2%}",
                 f"{(pS['Annualised average return'] - pB['Annualised average return']) * 100:+.2f} pp",
-                delta_description=f'vs {short}', border=True, chart_data=cum_s.values, chart_type='area',
+                border=True, chart_data=cum_s.values, chart_type='area',
                 help='12 × mean monthly return, net of costs.')
 cards[1].metric('Volatility', f"{pS['Annualised volatility']:.2%}",
                 f"{(pS['Annualised volatility'] - pB['Annualised volatility']) * 100:+.2f} pp",
-                delta_description=f'vs {short}', delta_color='inverse', border=True,
+                delta_color='inverse', border=True,
                 chart_data=roll.values, chart_type='line',
                 help='√12 × monthly standard deviation. Lower is better, so a fall shows in green. '
                      'Sparkline: rolling 12-month return.')
 cards[2].metric('Sharpe ratio', f"{pS['Sharpe ratio']:.2f}",
-                f"{pS['Sharpe ratio'] - pB['Sharpe ratio']:+.2f}", delta_description=f'vs {short}',
+                f"{pS['Sharpe ratio'] - pB['Sharpe ratio']:+.2f}",
                 border=True, chart_data=cum_s.values, chart_type='line',
                 help='E(R − Rf) / σ(R − Rf), annualised. Risk-free rate: 3-month T-bill.')
-cards[3].metric('Maximum drawdown', f"{pS['Maximum drawdown']:.1%}",
+cards[3].metric('Max drawdown', f"{pS['Maximum drawdown']:.1%}",
                 f"{(pS['Maximum drawdown'] - pB['Maximum drawdown']) * 100:+.1f} pp",
-                delta_description=f'vs {short}', border=True,
+                border=True,
                 chart_data=s.drawdown_series(net).values, chart_type='area',
                 help='Largest fall from a previous peak. A smaller loss shows in green.')
-cards[4].metric(f'Value of ${amount:,.0f} invested', f"${amount * pS['Final value of 1 USD']:,.0f}",
-                f"{amount * (pS['Final value of 1 USD'] - pB['Final value of 1 USD']):+,.0f} USD",
-                delta_description=f'vs {short}', border=True, chart_data=(amount * cum_s).values,
+d_usd = amount * (pS['Final value of 1 USD'] - pB['Final value of 1 USD'])
+cards[4].metric(f'${amount:,.0f} became', f"${amount * pS['Final value of 1 USD']:,.0f}",
+                f"{'+' if d_usd >= 0 else '-'}${abs(d_usd):,.0f}",
+                border=True, chart_data=(amount * cum_s).values,
                 chart_type='area')
 st.caption(f'Sample: {period_txt}. Strategy net of costs; benchmarks without costs. '
            + ('These are the prospectus settings, so the numbers match Table 1.'
