@@ -2,7 +2,7 @@
 
 This file holds the calculations used by the Streamlit app (app.py). The functions
 `target_weights`, `backtest`, `max_drawdown`, `performance`, `cumulative` and
-`drawdown_series` are the same as in the group notebook (Steady_Trend_notebook.ipynb),
+`drawdown_series` are the same as in the group notebook (Steady_Trend_notebook, v7),
 so the app reproduces the prospectus numbers with the default settings.
 tests/test_strategy.py checks this.
 """
@@ -155,7 +155,8 @@ def run_strategy(raw, tickers=CORE_TICKERS, sma_months=SMA_MONTHS, tc=TC, start=
     n = len(tickers)
     prices = raw[tickers]
     asset_rets = prices.pct_change()
-    rf = ((1 + raw[RF_TICKER] / 100) ** (1 / 12) - 1).shift(1).rename('rf')   # known at t-1
+    irx = raw[RF_TICKER].ffill()            # as notebook v7: a missing T-bill yield uses the previous month
+    rf = ((1 + irx / 100) ** (1 / 12) - 1).shift(1).rename('rf')               # known at t-1
     weights = target_weights(prices, sma_months, n)
 
     sample = pd.concat([asset_rets, rf, weights.add_suffix('_w')], axis=1).loc[start:end].dropna()
