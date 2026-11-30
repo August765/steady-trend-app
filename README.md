@@ -21,7 +21,17 @@ portfolio, and the S&P 500 (SPY).
 
 The app shows the cumulative performance against the benchmarks (all starting at 1), the annualised return,
 volatility, Sharpe ratio, alpha (with t-statistic), beta, information ratio, tracking error and maximum
-drawdown, drawdowns and stress-period returns, the monthly allocation and the signal for the next month.
+drawdown, drawdowns, stress-period returns and the loss experience (prospectus Table 3), calendar-year,
+rolling 12-month and monthly returns, the monthly allocation and the signal for the next month.
+
+- **Your scenario vs the prospectus.** When you change the assets, window or costs, a dashed line and a
+  "Change vs prospectus rule" column show the prospectus rule over the same period, so the effect of the
+  change is visible directly. Badges in the sidebar mark which settings differ from the prospectus.
+- **Key-figure cards** compare Steady Trend with the benchmark you choose (green = better, red = worse).
+- **Interactive charts:** hover to see every portfolio in the same month, click the legend to highlight a
+  series, drag in the strip below a chart to zoom into a period. Stress periods are shaded.
+- **Light and dark theme:** follows the visitor's system setting, or switch in the menu (⋮ → Settings).
+
 "Reset to prospectus settings" restores the values used in the prospectus.
 
 ## Consistency with the notebook
@@ -61,16 +71,19 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The tests check that the default settings reproduce the prospectus numbers, that the signal never uses
+The tests check that the default settings reproduce the prospectus numbers (Tables 1 and 3), that the
+app runs without errors in the default and a changed scenario, that "Reset" restores Table 1, that the signal never uses
 future prices (no look-ahead), that weights stay between 0 and 1, and two limiting cases
 (all assets rising gives the 1/n portfolio; all assets falling gives the T-bill return).
 
 ## Files
 
 ```
-app.py                 Streamlit screens (inputs, charts, tables)
+app.py                 Streamlit screens (inputs, key figures, tables, tabs)
+charts.py              Altair charts (visual only, never changes a number)
 strategy.py            data download, strategy rule, backtest and performance measures
-tests/test_strategy.py automatic checks
+tests/test_strategy.py checks of the calculations against the prospectus
+tests/test_app.py      click-through test of the app (Streamlit AppTest, offline)
 data/prices_monthly.csv saved copy of the Yahoo Finance data (fallback and tests)
 update_snapshot.py     refreshes the saved copy
 requirements.txt       pinned packages for Streamlit Community Cloud

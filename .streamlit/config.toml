@@ -1,6 +1,35 @@
+# Light and dark themes: visitors switch in the menu (⋮ → Settings) or follow their system setting.
 [theme]
-base = "light"
-primaryColor = "#1f4e79"
+primaryColor = "#2E7BCF"
+baseRadius = "0.6rem"
+showSidebarBorder = true
+# Named colours used for badges, metric arrows and the coloured asset squares (same as charts.py)
+blueColor = "#2E7BCF"
+violetColor = "#8E6CC9"
+greenColor = "#3E9E62"
+orangeColor = "#E3A857"
+redColor = "#D9534F"
+yellowColor = "#C9A227"
+grayColor = "#5F6B7A"
+chartCategoricalColors = ["#2E7BCF", "#E3A857", "#3E9E62", "#8C8C8C", "#8E6CC9", "#D9534F", "#C9A227"]
+
+[theme.light]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F6FA"
+textColor = "#1B2430"
+borderColor = "#E1E6ED"
+
+[theme.light.sidebar]
+backgroundColor = "#F7F9FC"
+
+[theme.dark]
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#1A202B"
+textColor = "#E6EAF0"
+borderColor = "#2A3140"
+
+[theme.dark.sidebar]
+backgroundColor = "#12161F"
 
 [server]
 headless = true

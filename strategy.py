@@ -203,3 +203,52 @@ def stress_returns(series):
             continue
         rows[name] = {k: (1 + s.loc[a:b]).prod() - 1 for k, s in series.items()}
     return pd.DataFrame(rows).T
+
+
+# ------------------------------------------------------------------ extra views for the app (not in the notebook)
+# These only re-express the same monthly returns; they never change the strategy or its measures.
+def annual_returns(r):
+    """Compounded return in each calendar year (the first and last year may be partial)."""
+    return (1 + r).groupby(r.index.year).prod() - 1
+
+
+def rolling_return(r, months=12):
+    """Compounded return over the last `months` months, for every month (empty for the first ones)."""
+    return (1 + r).rolling(months).apply(np.prod, raw=True) - 1
+
+
+def monthly_table(r):
+    """Monthly returns as a table: one row per year, one column per month (Jan ... Dec)."""
+    t = pd.DataFrame({'Year': r.index.year, 'Month': r.index.month, 'Return': r.values})
+    return t.pivot(index='Year', columns='Month', values='Return')
+
+
+# ------------------------------------------------------------------ loss experience (as notebook Section 11c)
+DEEP_LOSS = -0.10            # a drawdown deeper than this counts as a deep loss
+
+
+def longest_under_water(r):
+    """Longest run of consecutive months below a previous peak."""
+    d = drawdown_series(r)
+    longest = run = 0
+    for v in d.values:
+        run = run + 1 if v < 0 else 0
+        longest = max(longest, run)
+    return longest
+
+
+def worst_12_months(r):
+    """Worst compounded return over any 12 consecutive months."""
+    worst = 0.0
+    for i in range(12, len(r) + 1):
+        ret_12m = (1 + r.iloc[i - 12:i]).prod() - 1
+        worst = min(worst, ret_12m)
+    return worst
+
+
+def loss_profile(r):
+    d = drawdown_series(r)
+    return pd.Series({'Worst 12-month return': worst_12_months(r),
+                      'Worst single month': r.min(),
+                      f'Share of months more than {-DEEP_LOSS:.0%} below peak': (d < DEEP_LOSS).mean(),
+                      'Longest time under water (months)': longest_under_water(r)})

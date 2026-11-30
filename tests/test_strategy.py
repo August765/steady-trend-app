@@ -101,3 +101,34 @@ def test_all_assets_falling_earns_t_bills():
     out = st.run_strategy(raw, start='2011-01-01', sma_months=3, tc=0.001)
     np.testing.assert_allclose(out['net'].values, out['RF'].values)
     assert (out['W'] == 0).all().all()
+
+
+# ---------------------------------------------------------------- extra views used by the app
+def test_annual_returns_compound_to_total(base):
+    """Compounding the calendar-year returns gives the same final value as Table 1."""
+    yearly = st.annual_returns(base['net'])
+    assert yearly.index[0] == 2007 and yearly.index[-1] == 2026
+    assert (1 + yearly).prod() == pytest.approx((1 + base['net']).prod())
+
+
+def test_rolling_return_matches_manual(base):
+    r = base['net']
+    roll = st.rolling_return(r, 12)
+    assert roll.iloc[:11].isna().all()
+    assert roll.iloc[11] == pytest.approx((1 + r.iloc[:12]).prod() - 1)
+    assert roll.min() == pytest.approx(-0.1010, abs=5e-4)   # worst 12 months, prospectus Table 3
+
+
+def test_monthly_table_has_every_month(base):
+    t = st.monthly_table(base['net'])
+    assert t.notna().sum().sum() == len(base['net'])
+    assert t.loc[2008, 10] == pytest.approx(base['net'].loc['2008-10-01'])
+
+
+def test_loss_profile_matches_prospectus_table_3(base):
+    p = st.loss_profile(base['net'])
+    assert round(p['Worst 12-month return'], 3) == -0.101
+    assert round(p['Worst single month'], 3) == -0.065
+    assert round(p['Share of months more than 10% below peak'], 3) == 0.008
+    assert p['Longest time under water (months)'] == 33
+    assert st.loss_profile(base['bal'])['Longest time under water (months)'] == 28
