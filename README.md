@@ -2,7 +2,7 @@
 
 Optional application for the 2270 Financial Modeling group assignment (Nova SBE), Moodle group **CG**.
 
-**Live app:** [STREAMLIT URL]
+**Live app:** https://steady-trend-cg.streamlit.app · **Source code:** https://github.com/August765/steady-trend-app
 
 Each month the portfolio holds an equal share (1/n) in each chosen ETF whose month-end price is above its
 moving average. The share of any asset in a downtrend is held in 3-month US T-bills. The app compares the
