@@ -120,14 +120,15 @@ with st.sidebar:
                    f'(last month {raw.index[-1]:%b %Y}). Reason: {source}')
 
 # ------------------------------------------------------------------ header
-st.markdown(':blue-badge[:material/pie_chart: Multi-asset ETF portfolio] '
-            ':green-badge[:material/trending_up: Trend filter] '
-            ':gray-badge[:material/event_repeat: Monthly rebalancing] '
-            ':violet-badge[:material/receipt_long: Net of costs]')
+st.markdown('<style>.st-key-kpi_dd [data-testid="stMetricValue"] { color: #E0675F; }'
+            '[data-testid="stMetricDelta"] { font-size: 0.85rem; }</style>',
+            unsafe_allow_html=True)              # max drawdown is a loss, so its value is always shown in red
 st.title('Steady Trend Multi-Asset Portfolio')
 st.caption('Each month, hold 1/n in every ETF whose price is above its moving average; the share of assets '
            'in a downtrend sits in 3-month T-bills. Backtested, hypothetical results. '
            'Educational project, not investment advice.')
+st.markdown('**How to use:** ① change the assumptions on the left · ② read the key figures and the chart '
+            'below · ③ when you change something, a dashed line shows the prospectus rule for comparison.')
 
 if not assets:
     st.error('Choose at least one asset in the sidebar.')
@@ -166,15 +167,14 @@ if rule_changed or period_changed:
         if rule_changed:
             pS = perf[ch.STRATEGY]
             parts = []
-            for row, name, fmt, mult, unit, lower_better in [
-                    ('Annualised average return', 'Return', '{:.2%}', 100, ' pp', False),
-                    ('Annualised volatility', 'Volatility', '{:.2%}', 100, ' pp', True),
-                    ('Sharpe ratio', 'Sharpe', '{:.2f}', 1, '', False),
-                    ('Maximum drawdown', 'Max drawdown', '{:.1%}', 100, ' pp', False)]:
+            for row, name, fmt, mult, unit, up, down in [
+                    ('Annualised average return', 'Return', '{:.2%}', 100, ' pp', 'higher', 'lower'),
+                    ('Annualised volatility', 'Volatility', '{:.2%}', 100, ' pp', 'higher', 'lower'),
+                    ('Sharpe ratio', 'Sharpe', '{:.2f}', 1, '', 'higher', 'lower'),
+                    ('Maximum drawdown', 'Max drawdown', '{:.1%}', 100, ' pp', 'smaller loss', 'larger loss')]:
                 d = round((pS[row] - p_base[row]) * mult, 2) + 0.0      # + 0.0 turns -0.0 into 0.0
-                good = (d < 0) if lower_better else (d > 0)
-                colour = 'gray' if d == 0 else ('green' if good else 'red')
-                parts.append(f'**{name}** {fmt.format(pS[row])} :{colour}[{d:+.2f}{unit}]')
+                word = 'unchanged' if d == 0 else f'{abs(d):.2f}{unit} {up if d > 0 else down}'
+                parts.append(f'**{name}** {fmt.format(pS[row])} :gray[({word})]')
             st.markdown('Versus the prospectus rule over the same period (dashed line in the charts): '
                         + ' &nbsp;·&nbsp; '.join(parts))
         else:
@@ -186,39 +186,45 @@ if rule_changed or period_changed:
 # benchmark buttons can lose their selection. Fall back to the default instead of crashing.
 if st.session_state.get('compare') not in BENCH:
     st.session_state['compare'] = DEFAULTS['compare']
-compare = st.segmented_control('Arrows compare Steady Trend with', list(BENCH), key='compare',
-                               required=True)
+compare = st.segmented_control('Compare Steady Trend with', list(BENCH), key='compare', required=True)
 if compare not in BENCH:
     compare = DEFAULTS['compare']
 pS, pB = perf[ch.STRATEGY], perf[compare]
-cum_s = s.cumulative(net)
-roll = s.rolling_return(net).dropna()
-cards = st.columns(5)
-cards[0].metric('Return p.a.', f"{pS['Annualised average return']:.2%}",
-                f"{(pS['Annualised average return'] - pB['Annualised average return']) * 100:+.2f} pp",
-                border=True, chart_data=cum_s.values, chart_type='area',
-                help='12 × mean monthly return, net of costs.')
-cards[1].metric('Volatility', f"{pS['Annualised volatility']:.2%}",
-                f"{(pS['Annualised volatility'] - pB['Annualised volatility']) * 100:+.2f} pp",
-                delta_color='inverse', border=True,
-                chart_data=roll.values, chart_type='line',
-                help='√12 × monthly standard deviation. Lower is better, so a fall shows in green. '
-                     'Sparkline: rolling 12-month return.')
-cards[2].metric('Sharpe ratio', f"{pS['Sharpe ratio']:.2f}",
-                f"{pS['Sharpe ratio'] - pB['Sharpe ratio']:+.2f}",
-                border=True, chart_data=cum_s.values, chart_type='line',
-                help='E(R − Rf) / σ(R − Rf), annualised. Risk-free rate: 3-month T-bill.')
-cards[3].metric('Max drawdown', f"{pS['Maximum drawdown']:.1%}",
-                f"{(pS['Maximum drawdown'] - pB['Maximum drawdown']) * 100:+.1f} pp",
-                border=True,
-                chart_data=s.drawdown_series(net).values, chart_type='area',
-                help='Largest fall from a previous peak. A smaller loss shows in green.')
+
+
+def versus(diff, unit, more, less, decimals=2):
+    """Difference from the chosen benchmark in plain words, e.g. '1.12 pp below' (grey, no arrow)."""
+    if round(abs(diff), decimals) == 0:
+        return 'Same as benchmark'
+    return f'{abs(diff):,.{decimals}f}{unit} {more if diff > 0 else less}'
+
+
+grey = dict(delta_color='off', delta_arrow='off', border=True)
+d_ret = (pS['Annualised average return'] - pB['Annualised average return']) * 100
+d_vol = (pS['Annualised volatility'] - pB['Annualised volatility']) * 100
+d_sr = pS['Sharpe ratio'] - pB['Sharpe ratio']
+d_dd = (pS['Maximum drawdown'] - pB['Maximum drawdown']) * 100
 d_usd = amount * (pS['Final value of 1 USD'] - pB['Final value of 1 USD'])
+cards = st.columns(5)
+cards[0].metric('Return p.a.', f"{pS['Annualised average return']:.2%}", versus(d_ret, ' pp', 'above', 'below'),
+                help='Average yearly return after costs (12 × the average monthly return).', **grey)
+cards[1].metric('Volatility', f"{pS['Annualised volatility']:.2%}",
+                versus(d_vol, ' pp', 'higher', 'lower'),
+                help='How much the return moves up and down in a year (√12 × monthly standard deviation). '
+                     'Lower means a steadier portfolio.', **grey)
+cards[2].metric('Sharpe ratio', f"{pS['Sharpe ratio']:.2f}", versus(d_sr, '', 'higher', 'lower'),
+                help='Return above T-bills per unit of risk: E(R − Rf) / σ(R − Rf), annualised. Higher is better.',
+                **grey)
+with cards[3].container(key='kpi_dd'):
+    st.metric('Max drawdown', f"{pS['Maximum drawdown']:.1%}",
+              versus(d_dd, ' pp', 'less loss', 'more loss', decimals=1),
+              help='The largest fall from a previous peak: the worst loss an investor would have sat through. '
+                   'Shown in red because it is a loss.', **grey)
 cards[4].metric(f'${amount:,.0f} became', f"${amount * pS['Final value of 1 USD']:,.0f}",
-                f"{'+' if d_usd >= 0 else '-'}${abs(d_usd):,.0f}",
-                border=True, chart_data=(amount * cum_s).values,
-                chart_type='area')
-st.caption(f'Sample: {period_txt}. Strategy net of costs; benchmarks without costs. '
+                f"${abs(d_usd):,.0f} {'more' if d_usd > 0 else 'less'}",
+                help='What the amount invested in the sidebar would have grown to, after costs.', **grey)
+st.caption(f'Grey text under each figure: difference from {compare}. Sample: {period_txt}. '
+           'Strategy net of costs; benchmarks without costs. '
            + ('These are the prospectus settings, so the numbers match Table 1.'
               if not (rule_changed or period_changed) else 'Settings differ from the prospectus.'))
 
@@ -264,21 +270,23 @@ def sign_colour(table, rows):
 
 
 tab_perf, tab_dd, tab_ret, tab_hold, tab_method = st.tabs([
-    ':material/show_chart: Performance', ':material/trending_down: Drawdowns and stress',
-    ':material/calendar_month: Returns by period', ':material/donut_large: Holdings and signal',
+    ':material/show_chart: Performance', ':material/trending_down: Losses and crises',
+    ':material/calendar_month: Returns by year', ':material/donut_large: Holdings',
     ':material/menu_book: Method'])
+STRESS_NOTE = ('Shaded areas: stress periods from prospectus Table 3 (financial crisis 2008, COVID crash 2020, '
+               'inflation shock 2022). Hover over a shaded area for the exact months.')
 
 # ------------------------------------------------------------------ tab 1: performance
 with tab_perf:
-    c1, c2, _ = st.columns([1, 1, 3])
+    c1, c2, _ = st.columns([1, 1.5, 2.5])
     log = c1.toggle('Log scale', value=False)
-    show_stress = c2.toggle('Stress periods', value=True)
+    show_stress = c2.toggle('Show stress periods', value=True)
     cum = pd.DataFrame({k: s.cumulative(r) for k, r in series.items()})
     if rule_changed:
         cum.insert(1, ch.PROSPECTUS, s.cumulative(base['net']))
     st.subheader('Growth of 1 USD')
-    st.caption('All series start at 1. Hover to compare every portfolio in the same month; '
-               'click a legend entry to highlight it.')
+    st.caption('What 1 USD invested at the start would be worth. Hover to see every portfolio in the same '
+               'month; click a legend entry to highlight it. ' + (STRESS_NOTE if show_stress else ''))
     st.altair_chart(ch.line_chart(cum, 'Value of 1 USD', '.2f', log=log, stress=show_stress, end_labels=True),
                     width='stretch')
 
@@ -290,7 +298,8 @@ with tab_perf:
         delta_col = 'Change vs prospectus rule'
         tbl.insert(1, delta_col, tbl[ch.STRATEGY] - p_base[rows])
     st.dataframe(styled(tbl, PCT_ROWS, HIGHER_IS_BETTER, delta_col), width='stretch')
-    st.caption('Green = best and red = worst in each row (lower is better for volatility).')
+    st.caption('Green = best and red = worst in each row. For volatility lower is better; for maximum '
+               'drawdown the smallest loss is best.')
 
     st.subheader('Steady Trend measured against each benchmark')
     rel = pd.DataFrame({name: s.performance(net, b, RF) for name, b in series.items() if name != ch.STRATEGY})
@@ -305,18 +314,30 @@ with tab_perf:
                'Alpha annualised (× 12), beta not annualised. A |t| below 2 means alpha is not '
                'statistically different from zero. Information ratio = E(R − Rb) / σ(R − Rb), annualised.')
 
+    st.subheader('Trading and costs')
     years = len(net) / s.PPY
+    turnover_pa = res['turnover'].sum() / years
+    switches = int((res['W'].diff().abs() > 0).sum().sum())     # an ETF moved into or out of the portfolio
     t1, t2, t3 = st.columns(3)
-    t1.metric('Turnover per year', f"{res['turnover'].sum() / years:.0%}", border=True)
-    t2.metric('Cost drag per year', f"{cost_bp / 10_000 * res['turnover'].sum() / years:.2%}", border=True)
-    t3.metric('Average weight in T-bills', f"{res['W_cash'].mean():.0%}", border=True)
+    t1.metric('ETF trading per year (turnover)', f"{turnover_pa:.0%}", border=True,
+              help='Each month: sum over the ETFs of |new target weight − weight after prices moved|. '
+                   'Moving money into or out of T-bills is not counted (assumed free).')
+    t2.metric('Trading cost per year', f"{cost_bp / 10_000 * turnover_pa:.2%}", border=True,
+              help='Turnover × cost per trade. Already deducted from the strategy returns.')
+    t3.metric('Average share in T-bills', f"{res['W_cash'].mean():.0%}", border=True)
+    st.caption(f'Turnover = how much of the portfolio is bought or sold in ETFs per year. Here the rule '
+               f'switched an ETF in or out {switches} times in {years:.1f} years ({switches / years:.1f} a year), '
+               f'and each switch moves {1 / len(assets):.0%} of the portfolio: {switches / years / len(assets):.0%} '
+               f'a year. Small monthly trades back to equal weights make up the rest of the {turnover_pa:.0%}. '
+               f'Trading cost = {turnover_pa:.0%} × {cost_bp / 100:.2f}% = {cost_bp / 10_000 * turnover_pa:.2%} a year.')
 
 # ------------------------------------------------------------------ tab 2: drawdowns
 with tab_dd:
     dd = pd.DataFrame({k: s.drawdown_series(r) for k, r in series.items()})
     if rule_changed:
         dd.insert(1, ch.PROSPECTUS, s.drawdown_series(base['net']))
-    st.subheader('Loss from previous peak')
+    st.subheader('Loss from previous peak (drawdown)')
+    st.caption('How far each portfolio was below its highest value so far. ' + STRESS_NOTE)
     st.altair_chart(ch.line_chart(dd, 'Drawdown', '.0%', stress=True), width='stretch')
 
     stress = s.stress_returns(series)
@@ -332,7 +353,7 @@ with tab_dd:
                    'Share of months more than 10% below peak': False, 'Longest time under water (months)': False}
     st.dataframe(styled(losses, ['Worst 12-month return', 'Worst single month',
                                  'Share of months more than 10% below peak'], loss_better), width='stretch')
-    st.caption('As prospectus Table 3. Green = smallest loss, red = largest loss in each row.')
+    st.caption('As prospectus Table 3. Green = smallest loss and red = largest loss in each row.')
 
 # ------------------------------------------------------------------ tab 3: returns by period
 with tab_ret:
@@ -346,7 +367,7 @@ with tab_ret:
 
     st.subheader('Rolling 12-month return')
     st.caption('Compounded return over the previous 12 months, for every month. '
-               'Shows how steady each portfolio was through time.')
+               'Shows how steady each portfolio was through time. ' + STRESS_NOTE)
     rolling = pd.DataFrame({k: s.rolling_return(r) for k, r in series.items()}).dropna()
     st.altair_chart(ch.line_chart(rolling, '12-month return', '.0%', stress=True), width='stretch')
 

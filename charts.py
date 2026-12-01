@@ -10,27 +10,33 @@ import pandas as pd
 # One palette that is readable on both a white and a black background.
 STRATEGY = 'Steady Trend (net)'
 PROSPECTUS = 'Prospectus rule, same period'
-SERIES_COLORS = {STRATEGY: '#2E7BCF', PROSPECTUS: '#8FBCEB', '1/n same ETFs': '#E3A857',
+SERIES_COLORS = {STRATEGY: '#4A90E2', PROSPECTUS: '#9CC3EE', '1/n same ETFs': '#E3A857',
                  'Balanced 40/60': '#3E9E62', 'S&P 500 (SPY)': '#8C8C8C'}
-ASSET_COLORS = {'SPY': '#2E7BCF', 'EFA': '#8E6CC9', 'IEF': '#3E9E62', 'VNQ': '#E3A857',
-                'DBC': '#D9534F', 'GLD': '#C9A227', 'LQD': '#5F6B7A', 'T-bills': '#C8CDD3'}
-STRESS = [('GFC', '2007-11-01', '2009-02-01'), ('COVID', '2020-02-01', '2020-03-01'),
-          ('2022', '2022-01-01', '2022-12-01')]
-STRESS_COLOR = '#D9534F'
+ASSET_COLORS = {'SPY': '#4A90E2', 'EFA': '#8E6CC9', 'IEF': '#3E9E62', 'VNQ': '#E3A857',
+                'DBC': '#E0675F', 'GLD': '#C9A227', 'LQD': '#8A94A3', 'T-bills': '#3A4454'}
+# Stress periods from prospectus Table 3: (label on the chart, full name, first month, last month)
+STRESS = [('Financial crisis 2008', 'Global financial crisis, Nov 2007 – Feb 2009', '2007-11-01', '2009-02-01'),
+          ('COVID crash 2020', 'COVID crash, Feb – Mar 2020', '2020-02-01', '2020-03-01'),
+          ('Inflation shock 2022', '2022 inflation shock, Jan – Dec 2022', '2022-01-01', '2022-12-01')]
+STRESS_BAND, STRESS_TEXT = '#9AA3AC', '#AAB2BA'          # muted grey: context, not an alarm
 
 
 def _stress_layer(first, last):
-    """Light red bands behind the chart for the stress periods inside the sample."""
-    rows = [{'label': lab, 'start': pd.Timestamp(a), 'end': pd.Timestamp(b) + pd.offsets.MonthEnd(0)}
-            for lab, a, b in STRESS if pd.Timestamp(a) >= first and pd.Timestamp(b) <= last]
+    """Shaded bands behind the chart for the stress periods. A period that is only partly inside the
+    chart (for example the financial crisis in a chart that starts in 2008) is drawn for the visible part."""
+    rows = []
+    for i, (lab, full, a, b) in enumerate(STRESS):
+        start, end = max(pd.Timestamp(a), first), min(pd.Timestamp(b) + pd.offsets.MonthEnd(0), last)
+        if start < end:
+            rows.append({'label': lab, 'name': full, 'start': start, 'end': end, 'dy': 4 + 13 * (i % 2)})
     if not rows:
         return None
     df = pd.DataFrame(rows)
-    bands = alt.Chart(df).mark_rect(opacity=0.09, color=STRESS_COLOR, clip=True).encode(
-        x='start:T', x2='end:T', tooltip=[alt.Tooltip('label:N', title='Stress period')])
-    text = alt.Chart(df).mark_text(align='left', baseline='top', dx=3, dy=4, fontSize=10,
-                                   color=STRESS_COLOR, opacity=0.8, clip=True).encode(
-        x='start:T', y=alt.value(0), text='label:N')
+    bands = alt.Chart(df).mark_rect(opacity=0.12, color=STRESS_BAND, clip=True).encode(
+        x='start:T', x2='end:T', tooltip=[alt.Tooltip('name:N', title='Stress period')])
+    text = alt.Chart(df).mark_text(align='left', baseline='top', dx=3, fontSize=10, color=STRESS_TEXT,
+                                   clip=True).encode(x='start:T', y=alt.Y('dy:Q', scale=None, axis=None),
+                                                     text='label:N')
     return bands + text
 
 

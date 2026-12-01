@@ -1,35 +1,25 @@
-# Light and dark themes: visitors switch in the menu (⋮ → Settings) or follow their system setting.
+# Dark theme only: the app always looks the same, whatever the visitor's system setting.
 [theme]
-primaryColor = "#2E7BCF"
-baseRadius = "0.6rem"
-showSidebarBorder = true
-metricValueFontSize = "1.75rem"
-# Named colours used for badges, metric arrows and the coloured asset squares (same as charts.py)
-blueColor = "#2E7BCF"
-violetColor = "#8E6CC9"
-greenColor = "#3E9E62"
-orangeColor = "#E3A857"
-redColor = "#D9534F"
-yellowColor = "#C9A227"
-grayColor = "#5F6B7A"
-chartCategoricalColors = ["#2E7BCF", "#E3A857", "#3E9E62", "#8C8C8C", "#8E6CC9", "#D9534F", "#C9A227"]
-
-[theme.light]
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3F6FA"
-textColor = "#1B2430"
-borderColor = "#E1E6ED"
-
-[theme.light.sidebar]
-backgroundColor = "#F7F9FC"
-
-[theme.dark]
+base = "dark"
+primaryColor = "#4A90E2"
 backgroundColor = "#0E1117"
 secondaryBackgroundColor = "#1A202B"
 textColor = "#E6EAF0"
 borderColor = "#2A3140"
+baseRadius = "0.6rem"
+showSidebarBorder = true
+metricValueFontSize = "1.75rem"
+# Named colours used for badges and the coloured asset squares (same as charts.py)
+blueColor = "#4A90E2"
+violetColor = "#8E6CC9"
+greenColor = "#3E9E62"
+orangeColor = "#E3A857"
+redColor = "#E0675F"
+yellowColor = "#C9A227"
+grayColor = "#8A94A3"
+chartCategoricalColors = ["#4A90E2", "#E3A857", "#3E9E62", "#8C8C8C", "#8E6CC9", "#E0675F", "#C9A227"]
 
-[theme.dark.sidebar]
+[theme.sidebar]
 backgroundColor = "#12161F"
 
 [server]
