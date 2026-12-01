@@ -31,7 +31,8 @@ rolling 12-month and monthly returns, the monthly allocation and the signal for 
 - **Your scenario vs the prospectus.** When you change the assets, window or costs, a dashed line and a
   "Change vs prospectus rule" column show the prospectus rule over the same period, so the effect of the
   change is visible directly. Badges in the sidebar mark which settings differ from the prospectus.
-- **Key-figure cards** compare Steady Trend with the benchmark you choose, in plain words (e.g. "9.7 pp less loss").
+- **Key-figure cards** compare Steady Trend with the benchmark you choose, in plain words (e.g. "9.7 pp less loss");
+  the box is green when Steady Trend is better and red when it is worse.
   Maximum drawdown is always shown in red because it is a loss.
 - **Interactive charts:** hover to see every portfolio in the same month, click the legend to highlight a
   series, drag in the strip below a chart to zoom into a period. The stress periods of prospectus Table 3

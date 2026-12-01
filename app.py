@@ -192,38 +192,45 @@ if compare not in BENCH:
 pS, pB = perf[ch.STRATEGY], perf[compare]
 
 
-def versus(diff, unit, more, less, decimals=2):
-    """Difference from the chosen benchmark in plain words, e.g. '1.12 pp below' (grey, no arrow)."""
+def versus(diff, unit, more, less, higher_is_better=True, decimals=2):
+    """Difference from the chosen benchmark in plain words, e.g. '1.12 pp below', and the colour of the box:
+    green when Steady Trend is better, red when it is worse, grey when they are equal."""
     if round(abs(diff), decimals) == 0:
-        return 'Same as benchmark'
-    return f'{abs(diff):,.{decimals}f}{unit} {more if diff > 0 else less}'
+        return dict(delta='Same as benchmark', delta_color='gray')
+    better = (diff > 0) == higher_is_better
+    return dict(delta=f'{abs(diff):,.{decimals}f}{unit} {more if diff > 0 else less}',
+                delta_color='green' if better else 'red')
 
 
-grey = dict(delta_color='off', delta_arrow='off', border=True)
+card = dict(delta_arrow='off', border=True)
 d_ret = (pS['Annualised average return'] - pB['Annualised average return']) * 100
 d_vol = (pS['Annualised volatility'] - pB['Annualised volatility']) * 100
 d_sr = pS['Sharpe ratio'] - pB['Sharpe ratio']
-d_dd = (pS['Maximum drawdown'] - pB['Maximum drawdown']) * 100
+d_dd = (pS['Maximum drawdown'] - pB['Maximum drawdown']) * 100      # positive = smaller loss
 d_usd = amount * (pS['Final value of 1 USD'] - pB['Final value of 1 USD'])
 cards = st.columns(5)
-cards[0].metric('Return p.a.', f"{pS['Annualised average return']:.2%}", versus(d_ret, ' pp', 'above', 'below'),
-                help='Average yearly return after costs (12 × the average monthly return).', **grey)
+cards[0].metric('Return p.a.', f"{pS['Annualised average return']:.2%}", **versus(d_ret, ' pp', 'above', 'below'),
+                help='Average yearly return after costs (12 × the average monthly return).', **card)
 cards[1].metric('Volatility', f"{pS['Annualised volatility']:.2%}",
-                versus(d_vol, ' pp', 'higher', 'lower'),
+                **versus(d_vol, ' pp', 'higher', 'lower', higher_is_better=False),
                 help='How much the return moves up and down in a year (√12 × monthly standard deviation). '
-                     'Lower means a steadier portfolio.', **grey)
-cards[2].metric('Sharpe ratio', f"{pS['Sharpe ratio']:.2f}", versus(d_sr, '', 'higher', 'lower'),
+                     'Lower means a steadier portfolio, so lower is shown in green.', **card)
+cards[2].metric('Sharpe ratio', f"{pS['Sharpe ratio']:.2f}", **versus(d_sr, '', 'higher', 'lower'),
                 help='Return above T-bills per unit of risk: E(R − Rf) / σ(R − Rf), annualised. Higher is better.',
-                **grey)
+                **card)
 with cards[3].container(key='kpi_dd'):
     st.metric('Max drawdown', f"{pS['Maximum drawdown']:.1%}",
-              versus(d_dd, ' pp', 'less loss', 'more loss', decimals=1),
+              **versus(d_dd, ' pp', 'less loss', 'more loss', decimals=1),
               help='The largest fall from a previous peak: the worst loss an investor would have sat through. '
-                   'Shown in red because it is a loss.', **grey)
-cards[4].metric(f'${amount:,.0f} became', f"${amount * pS['Final value of 1 USD']:,.0f}",
-                f"${abs(d_usd):,.0f} {'more' if d_usd > 0 else 'less'}",
-                help='What the amount invested in the sidebar would have grown to, after costs.', **grey)
-st.caption(f'Grey text under each figure: difference from {compare}. Sample: {period_txt}. '
+                   'The number is red because it is a loss; the box is green when the loss is smaller than '
+                   "the benchmark's.", **card)
+usd_box = versus(d_usd, '', 'more', 'less', decimals=0)
+if usd_box['delta'] != 'Same as benchmark':                    # write the amount as dollars: '$6,370 less'
+    usd_box['delta'] = f"${abs(d_usd):,.0f} {'more' if d_usd > 0 else 'less'}"
+cards[4].metric(f'${amount:,.0f} became', f"${amount * pS['Final value of 1 USD']:,.0f}", **usd_box,
+                help='What the amount invested in the sidebar would have grown to, after costs.', **card)
+st.caption(f'Boxes under each figure: difference from {compare} (green = Steady Trend better, red = worse). '
+           f'Sample: {period_txt}. '
            'Strategy net of costs; benchmarks without costs. '
            + ('These are the prospectus settings, so the numbers match Table 1.'
               if not (rule_changed or period_changed) else 'Settings differ from the prospectus.'))
