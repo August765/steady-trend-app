@@ -135,7 +135,9 @@ if not assets:
 
 try:
     res = get_results(raw, tuple(assets), sma, cost_bp / 10_000, start, end)
-    base = get_results(raw, tuple(s.CORE_TICKERS), s.SMA_MONTHS, s.TC, start, end)   # prospectus rule
+    # Prospectus rule over exactly the same months as the scenario (a long moving average makes the
+    # scenario start later than the chosen first month, so the dates must be taken from `res`)
+    base = get_results(raw, tuple(s.CORE_TICKERS), s.SMA_MONTHS, s.TC, res['R'].index[0], res['R'].index[-1])
 except ValueError as err:
     st.error(str(err))
     st.stop()
@@ -145,7 +147,7 @@ series = {ch.STRATEGY: net, '1/n same ETFs': res['ew'], 'Balanced 40/60': res['b
 perf = pd.DataFrame({name: s.performance(r, r, RF) for name, r in series.items()})
 rule_changed = assets != s.CORE_TICKERS or sma != s.SMA_MONTHS or cost_bp != 10
 period_changed = (start, end) != (FIRST_MONTH, LAST_MONTH)
-p_base = s.performance(base['net'], base['net'], RF)
+p_base = s.performance(base['net'], base['net'], base['RF'])
 period_txt = f"{res['R'].index[0]:%b %Y} – {res['R'].index[-1]:%b %Y} ({len(net)} months)"
 
 # ------------------------------------------------------------------ scenario banner
@@ -180,8 +182,14 @@ if rule_changed or period_changed:
                        'because the sample is different, not because the rule is.')
 
 # ------------------------------------------------------------------ key figures (cards)
+# Dragging a slider reruns the app many times per second; in an interrupted run the
+# benchmark buttons can lose their selection. Fall back to the default instead of crashing.
+if st.session_state.get('compare') not in BENCH:
+    st.session_state['compare'] = DEFAULTS['compare']
 compare = st.segmented_control('Arrows compare Steady Trend with', list(BENCH), key='compare',
                                required=True)
+if compare not in BENCH:
+    compare = DEFAULTS['compare']
 pS, pB = perf[ch.STRATEGY], perf[compare]
 cum_s = s.cumulative(net)
 roll = s.rolling_return(net).dropna()

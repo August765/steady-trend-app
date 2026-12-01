@@ -52,3 +52,21 @@ def test_bad_inputs_give_clear_messages(at):
     at.select_slider(key='period').set_range('Jan 2025', 'Oct 2026')
     at.run()
     assert not at.exception and 'Fewer than 24 months' in at.error[0].value
+
+
+def test_lost_benchmark_selection_does_not_crash(at):
+    """Regression: dragging a slider could leave the benchmark buttons with no selection (None),
+    which crashed the app with a KeyError. The app must fall back to the 40/60 comparison."""
+    at.session_state['compare'] = None
+    at.run()
+    assert not at.exception
+    assert [m.value for m in at.metric][:5] == TABLE_1
+
+
+@pytest.mark.parametrize('sma', [13, 18, 24])
+def test_long_moving_average_does_not_crash(at, sma):
+    """Regression: a window longer than 12 months makes the sample start after Feb 2007. The prospectus
+    rule used for the comparison must then cover the same months, otherwise the app crashed."""
+    at.slider(key='sma').set_value(sma).run()
+    assert not at.exception
+    assert any('Your scenario' in m.value for m in at.markdown)
